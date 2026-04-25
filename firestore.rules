@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      let isExplicitAdmin = request.auth.token.email != null && request.auth.token.email.lower() == "toyyeebah1987@gmail.com" && request.auth.token.email_verified == true;
+      let hasAdminDoc = exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+                        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isAuthenticated() && (isExplicitAdmin || hasAdminDoc);
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasOnlyAllowedFields(allowedFields) {
+      return request.resource.data.keys().hasOnly(allowedFields);
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    
+    function isValidUser() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['uid', 'email', 'name', 'role', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.email is string && isValidEmail(data.email) && data.email.size() < 150 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.role in ['admin', 'user'] &&
+             data.createdAt is string;
+    }
+    
+    function isValidItem() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['id', 'name', 'category', 'quantity', 'minQuantity', 'barcode', 'unit', 'unitPrice', 'expiryDate', 'expiryDates', 'location', 'notes', 'lastChecked', 'lastCheckedShift', 'checkFrequency']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.category is string && data.category.size() > 0 && data.category.size() < 100 &&
+             data.quantity is number && data.quantity >= 0 &&
+             (!('minQuantity' in data) || data.minQuantity == null || (data.minQuantity is number && data.minQuantity >= 0)) &&
+             (!('barcode' in data) || data.barcode == null || (data.barcode is string && data.barcode.size() < 100)) &&
+             data.unit is string && data.unit.size() >= 0 && data.unit.size() < 50 &&
+             (!('unitPrice' in data) || data.unitPrice == null || (data.unitPrice is number && data.unitPrice >= 0)) &&
+             (!('expiryDate' in data) || data.expiryDate == null || (data.expiryDate is string && data.expiryDate.size() < 30)) &&
+             (!('expiryDates' in data) || data.expiryDates == null || data.expiryDates is list) &&
+             (!('location' in data) || data.location == null || (data.location is string && data.location.size() >= 0 && data.location.size() < 200)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() >= 0 && data.notes.size() < 1000)) &&
+             (!('lastChecked' in data) || data.lastChecked == null || (data.lastChecked is string && data.lastChecked.size() < 50)) &&
+             (!('lastCheckedShift' in data) || data.lastCheckedShift == null || data.lastCheckedShift in ['เช้า', 'บ่าย', 'ดึก']) &&
+             (!('checkFrequency' in data) || data.checkFrequency == null || data.checkFrequency in ['Daily', 'Monthly', 'SetSterile']);
+    }
+    
+    function isValidHistory() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['id', 'itemId', 'date', 'shift', 'previousQuantity', 'newQuantity', 'checkedBy', 'checkedByName', 'notes']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.itemId is string && data.itemId.size() > 0 && data.itemId.size() < 100 &&
+             data.date is string && data.date.size() > 0 && data.date.size() < 50 &&
+             data.shift in ['เช้า', 'บ่าย', 'ดึก'] &&
+             data.previousQuantity is number && data.previousQuantity >= 0 &&
+             data.newQuantity is number && data.newQuantity >= 0 &&
+             data.checkedBy is string && data.checkedBy == request.auth.uid &&
+             data.checkedByName is string && data.checkedByName.size() > 0 && data.checkedByName.size() < 100 &&
+             data.notes is string && data.notes.size() < 1000;
+    }
+    
+    function isValidTelegramConfig() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['botToken', 'chatId', 'enabled']) &&
+             data.botToken is string && data.botToken.size() < 200 &&
+             data.chatId is string && data.chatId.size() < 100 &&
+             data.enabled is bool;
+    }
+
+    function isValidAppConfig() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['categories']) &&
+             data.categories is list && data.categories.size() < 50;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser() && (
+        isAdmin() || 
+        (isOwner(userId) && request.resource.data.role == 'user' && request.resource.data.uid == request.auth.uid)
+      );
+      allow update: if isAuthenticated() && isValidUser() && (
+        isAdmin() || 
+        (isOwner(userId) && request.resource.data.role == resource.data.role && request.resource.data.uid == resource.data.uid)
+      );
+      allow delete: if isAdmin();
+    }
+    
+    match /items/{itemId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidItem();
+      allow update: if isAuthenticated() && isValidItem();
+      allow delete: if isAuthenticated();
+    }
+    
+    match /history/{historyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidHistory();
+      allow update: if isAdmin() && isValidHistory();
+      allow delete: if isAdmin();
+    }
+    
+    match /config/telegram {
+      allow read: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastNotificationSentDate']);
+      allow write: if isAdmin() && isValidTelegramConfig();
+    }
+
+    match /config/app {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidAppConfig();
+    }
+  }
+}

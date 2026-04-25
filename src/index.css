@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@layer utilities {
+  @keyframes blink-red {
+    0%, 100% { background-color: #fef2f2; border-color: #fee2e2; box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+    50% { background-color: #fee2e2; border-color: #fca5a5; box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+  }
+  @keyframes blink-dark-orange {
+    0%, 100% { background-color: #fff7ed; border-color: #ffedd5; box-shadow: 0 0 0 rgba(249, 115, 22, 0); }
+    50% { background-color: #ffedd5; border-color: #fdba74; box-shadow: 0 0 15px rgba(249, 115, 22, 0.3); }
+  }
+  @keyframes blink-orange {
+    0%, 100% { background-color: #fffbeb; border-color: #fef3c7; box-shadow: 0 0 0 rgba(245, 158, 11, 0); }
+    50% { background-color: #fef3c7; border-color: #fcd34d; box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
+  }
+  @keyframes blink-rose {
+    0%, 100% { background-color: #fff1f2; border-color: #ffe4e6; box-shadow: 0 0 0 rgba(244, 63, 94, 0); }
+    50% { background-color: #ffe4e6; border-color: #fda4af; box-shadow: 0 0 15px rgba(244, 63, 94, 0.3); }
+  }
+
+  .animate-blink-red {
+    animation: blink-red 2s ease-in-out infinite;
+  }
+  .animate-blink-dark-orange {
+    animation: blink-dark-orange 2s ease-in-out infinite;
+  }
+  .animate-blink-orange {
+    animation: blink-orange 2s ease-in-out infinite;
+  }
+  .animate-blink-rose {
+    animation: blink-rose 2s ease-in-out infinite;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

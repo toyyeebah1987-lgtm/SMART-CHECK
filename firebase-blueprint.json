@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and role information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "User's email address" },
+        "name": { "type": "string", "description": "User's display name" },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User's role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "Inventory item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique item ID" },
+        "name": { "type": "string", "description": "Item name" },
+        "category": { "type": "string", "description": "Item category" },
+        "quantity": { "type": "number", "description": "Current quantity" },
+        "minQuantity": { "type": "number", "description": "Minimum quantity before reorder" },
+        "barcode": { "type": "string", "description": "Barcode or item code" },
+        "unit": { "type": "string", "description": "Unit of measurement" },
+        "unitPrice": { "type": "number", "description": "Unit price" },
+        "expiryDate": { "type": "string", "description": "Expiry date (YYYY-MM-DD) or null" },
+        "location": { "type": "string", "description": "Storage location" },
+        "notes": { "type": "string", "description": "Additional notes" },
+        "lastChecked": { "type": "string", "description": "ISO string of last check time or null" },
+        "lastCheckedShift": { "type": "string", "enum": ["เช้า", "บ่าย", "ดึก"], "description": "Shift of last check or null" },
+        "checkFrequency": { "type": "string", "enum": ["Daily", "Monthly"], "description": "Frequency of checks" }
+      },
+      "required": ["id", "name", "category", "quantity", "unit", "location", "notes", "checkFrequency"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Dynamic configuration for the application",
+      "type": "object",
+      "properties": {
+        "categories": { "type": "array", "items": { "type": "string" }, "description": "List of available categories" }
+      },
+      "required": ["categories"]
+    },
+    "CheckHistory": {
+      "title": "CheckHistory",
+      "description": "Record of an inventory check",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique history record ID" },
+        "itemId": { "type": "string", "description": "ID of the checked item" },
+        "date": { "type": "string", "description": "ISO string of check time" },
+        "shift": { "type": "string", "enum": ["เช้า", "บ่าย", "ดึก"], "description": "Shift when checked" },
+        "previousQuantity": { "type": "number", "description": "Quantity before check" },
+        "newQuantity": { "type": "number", "description": "Quantity after check" },
+        "checkedBy": { "type": "string", "description": "UID of the user who checked" },
+        "checkedByName": { "type": "string", "description": "Name of the user who checked" },
+        "notes": { "type": "string", "description": "Notes from the check" }
+      },
+      "required": ["id", "itemId", "date", "shift", "previousQuantity", "newQuantity", "checkedBy", "checkedByName", "notes"]
+    },
+    "TelegramConfig": {
+      "title": "TelegramConfig",
+      "description": "Configuration for Telegram notifications",
+      "type": "object",
+      "properties": {
+        "botToken": { "type": "string", "description": "Telegram Bot Token" },
+        "chatId": { "type": "string", "description": "Telegram Chat ID" },
+        "enabled": { "type": "boolean", "description": "Whether notifications are enabled" }
+      },
+      "required": ["botToken", "chatId", "enabled"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Collection of user profiles"
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/Item" },
+      "description": "Collection of inventory items"
+    },
+    "/history/{historyId}": {
+      "schema": { "$ref": "#/entities/CheckHistory" },
+      "description": "Collection of check history records"
+    },
+    "/config/telegram": {
+      "schema": { "$ref": "#/entities/TelegramConfig" },
+      "description": "Singleton document for Telegram configuration"
+    },
+    "/config/app": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Singleton document for dynamic application configuration"
+    }
+  }
+}
